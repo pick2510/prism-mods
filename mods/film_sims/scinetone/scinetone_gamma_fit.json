@@ -1,0 +1,30 @@
+{
+  "name": "S-Cinetone recording gamma (row 39) \u2014 analytic fit",
+  "model": "y = ymax * sum_i a_i*(1 - exp(-(x/s_i)^p_i)) for x<0.5 ; y = ymax for x>=0.5",
+  "x": "normalized 16-bit linear input, x = input/65535",
+  "y": "normalized output, out = y*131072 (17-bit); 10-bit code = round(y*1023)",
+  "ymax": 0.9990234375,
+  "x_clip": 0.5,
+  "terms": [
+    {
+      "a": 0.7864301401322092,
+      "s": 0.0559969309391991,
+      "p": 1.1336790251749795
+    },
+    {
+      "a": 0.06508754901068825,
+      "s": 0.2049010476102921,
+      "p": 4.77365439453594
+    },
+    {
+      "a": 0.1484823108571025,
+      "s": 0.3937272081668604,
+      "p": 4.522856904289697
+    }
+  ],
+  "fit_error_vs_firmware_row39": {
+    "rms_codes_1023": 3.55,
+    "max_codes_1023": 7.45
+  },
+  "note": "Derived analytic approximation of CP base-curve row 39; contains no firmware coefficients. The exact 129-point table is firmware-derived and not distributed."
+}

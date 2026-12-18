@@ -1,0 +1,60 @@
+# S-Cinetone (model) — ILCE-7RM4A
+
+A byte-free S-Cinetone picture-profile colour mod for the a7R IVA (`a7rm4a_113`),
+built on the generic `liro_cc` CC/EC replacement engine (vendored here) and installed
+over the USB-chunk Mod Loader v2 route. Toggle in the Mods tab; battery pull fully
+reverts (RAM-only, nothing written to `/setting` or flash).
+
+## What it reproduces
+
+The BIONZ XR S-Cinetone look, as three components, reconstructed from **committable
+analytic fits — no Sony firmware look bytes**:
+
+| component | model | firmware reference (not shipped) |
+| :--- | :--- | :--- |
+| recording gamma | 8-parameter monotone saturating fit | CP base-curve row 39 |
+| colour matrix | `m=15` Q10 constants (rows sum 1024) | BT.709 matrix, selector `0x15`/709 |
+| 3D LUT | 225-coeff degree-4 per-luma polynomial | backup record `0x02a40005` (slot 1) |
+
+Measured difference of this model from the firmware-exact look is **≤ 9/255 per
+channel** at the most saturated colours and the highlight-clip knee, **~1/255 mean**
+elsewhere — visually indistinguishable without amplification. The research evidence
+is `AlphaPrism-dev/prism-research` E2000002 (and E2000001).
+
+## Picture-Profile gate
+
+The hook reads the a7R IVA PP state each CC frame and applies S-Cinetone only while a
+Picture Profile is active (PP1–PP10); at **PP Off** the camera's stock colour/gamma
+passes through unchanged (`pp_gate_va = 0x644E1E10`, `A7RM4A_113_PP_MODE_VA`).
+
+## Files
+
+- `bionz_cc_*.{c,h,S}`, `targets/a7rm4a_113.h`, `build_blob.sh` — the gated `liro_cc`
+  engine (our code) and its prebuilt resident hook blob.
+- `scinetone_mod.c` — SMOD v2 lifecycle driver (`scine_life`: ON installs the hook +
+  writes the bank + sets the PP gate; OFF restores stock and unhooks).
+- `make_scinetone_data.py` — regenerates `scinetone_bank_data.h` from the fits; stdlib
+  only. Needs the a7R IVA `av-cam` firmware input (verified identity in
+  `AlphaPrism-dev/devices`) for the hardware packing permutation `perm[405]`; set
+  `PRISM_AVCAM` or pass `--avcam`. The permutation is a structural interleave order,
+  not look content, and is not committed.
+- `scinetone_gamma_fit.json`, `scinetone_lut_fit.json` — the committable fit coefficients.
+- `scinetone_gamma_grid.json` — the a7R IVA EC 96-knot grid abscissae (structural).
+- `scinetone_bank_data.h` — the generated 2140-byte bank (committed; byte-free).
+- `test_scinetone_mod_unicorn.py`, `test_gate_unicorn.py` — offline Unicorn checks.
+
+## Build
+
+```
+./build_scinetone_mod.sh OUTPUT_DIR
+```
+
+Run from a sibling-checkout workspace (prism-research supplies `mod_v2.ld` and
+`pack_mod_v2`). Per repository policy the compiled `.mod` is **not** committed; it is a
+release/CI asset.
+
+## Status
+
+Validated by build + Unicorn emulation only — **not yet tested on a physical camera**.
+Install at your own risk and keep a charged battery handy to pull for revert. a7R IVA
+firmware 1.13 only; do not use on other bodies.
