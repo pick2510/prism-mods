@@ -13,13 +13,17 @@ analytic fits — no Sony firmware look bytes**:
 | component | model | firmware reference (not shipped) |
 | :--- | :--- | :--- |
 | recording gamma | 8-parameter monotone saturating fit | CP base-curve row 39 |
-| colour matrix | `m=15` Q10 constants (rows sum 1024) | BT.709 matrix, selector `0x15`/709 |
+| colour matrix | single 3×3 approximation of the 16-axis hue matrix, Q10 `[1023, -94, 95, -37, 1121, -60, 120, -122, 1026]` | a7R V `Lmat` index 1 (selector `0x15`), base illuminant set |
 | 3D LUT | 225-coeff degree-4 per-luma polynomial | backup record `0x02a40005` (slot 1) |
 
 Measured difference of this model from the firmware-exact look is **≤ 9/255 per
 channel** at the most saturated colours and the highlight-clip knee, **~1/255 mean**
 elsewhere — visually indistinguishable without amplification. The research evidence
-is `AlphaPrism-dev/prism-research` E2000002 (and E2000001).
+is `AlphaPrism-dev/prism-research` E2000002 (and E2000001); the colour matrix is from
+E2000003. The a7R V applies sixteen hue-dependent matrices; one 3×3 cannot represent
+their hue-selective part (about 2–3 % RMS in linear RGB), so the matrix is an
+approximation, and the ≤ 9/255 figure above was measured with the earlier, retracted
+`m=15` matrix and does not cover the matrix.
 
 ## Picture-Profile gate
 

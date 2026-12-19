@@ -67,14 +67,14 @@ bank = mu.mem_read(FW + SHM_PA + OFF_BANKS, 60)
 gen, chm, flg = struct.unpack_from("<III", bank, 0)
 mat = struct.unpack_from("<9h", bank, 12)
 assert gen == 1 and chm == 0xD, (gen, hex(chm))
-assert list(mat) == [963, 86, -25, -31, 1133, -78, -24, -322, 1370], mat
+assert list(mat) == [1023, -94, 95, -37, 1121, -60, 120, -122, 1026], mat
 va = rdw(mu, FW + VTA_PA, 8)
 assert FW + CODE_PA <= va[0] < FW + CODE_PA + 0x1000, ("vtable not patched into CODE", hex(va[0]))
 blob = mu.mem_read(FW + CODE_PA, 4)
 assert blob == b"HCCB", blob  # hook blob installed
 pp = rdw(mu, FW + SHM_PA + OFF_PP_GATE, 1)
 assert pp[0] == PP_MODE_VA, ("pp_gate_va not set to pp_mode VA", hex(pp[0]))
-print("ON  ok: magic set, mode=ACTIVE, bank gen=1 ch=0xD matrix=m15, vtable->CODE, blob=HCCB, "
+print("ON  ok: magic set, mode=ACTIVE, bank gen=1 ch=0xD matrix=lmat-approx, vtable->CODE, blob=HCCB, "
       "pp_gate_va=0x%08x" % pp[0])
 
 # ---- OFF ----
