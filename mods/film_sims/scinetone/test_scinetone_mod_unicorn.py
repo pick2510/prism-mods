@@ -147,6 +147,10 @@ gen, chm, flg = struct.unpack_from("<III", cam.phys, o)
 mat = struct.unpack_from("<9h", cam.phys, o + 12)
 assert gen == 1 and chm == 0xD, (gen, hex(chm))
 assert list(mat) == [1023, -94, 95, -37, 1121, -60, 120, -122, 1026], mat
+# EC record: native ILCE-7RM4A u32 layout (E0894), not the 10-bit u16 record of other bodies.
+ec = struct.unpack_from("<109I", cam.phys, o + 1704)
+assert all(ec[i] <= ec[i + 1] for i in range(95)) and ec[95] <= 65535 and ec[95] > 32768, ec[:96]
+assert ec[96:105] == (3, 3, 4, 4, 3, 3, 3, 4, 3) and ec[105] == 10 and ec[106:] == (31, 0, 1), ec[96:]
 va = cam.pr(VTA_PA, 8)
 assert FW + CODE_PA <= va[0] < FW + CODE_PA + 0x1000, hex(va[0])
 assert cam.pr(VTB_PA, 24)[2] != ORIG_LIVE0
@@ -154,7 +158,7 @@ assert bytes(cam.phys[CODE_PA - PHYS_LO:CODE_PA - PHYS_LO + 4]) == b"HCCB"
 assert cam.pr(CODE_PA + 8, 2) == [FW + CODE_PA, FW + SHM_PA]
 assert cam.pr(SHM_PA + OFF_PP_GATE, 1)[0] == PP_MODE_VA
 assert "win-fill" in cam.tags() and cam.tags()[-1] == "on-ok", cam.log
-print("ON    ok: /dev/mem only; magic, ACTIVE, bank gen=1 ch=0xD lmat-approx, vtables->CODE, "
+print("ON    ok: /dev/mem only; magic, ACTIVE, bank gen=1 ch=0xD lmat-approx, EC u32 16-bit, vtables->CODE, "
       "blob=HCCB, pp_gate_va=0x%08x" % PP_MODE_VA)
 
 # ---- 2. OFF ----

@@ -5,7 +5,8 @@ Byte-free MODEL build: the look is reconstructed from committable analytic fits
 (no Sony firmware look bytes), mirroring mods/arri_isp/arrivederci/make_data.py.
 
   gamma  <- scinetone_gamma_fit.json  (8-param monotone saturating fit of row 39)
-            evaluated at the structural EC 96-knot grid (scinetone_gamma_grid.json)
+            evaluated at the structural EC 96-knot grid (scinetone_gamma_grid.json),
+            emitted as a native a7R IVA u32 EC record (16-bit scale, record-31 grid metadata)
   3D LUT <- scinetone_lut_fit.json     (225-coeff degree-4 per-luma polynomial)
   matrix <- single-3x3 approximation of the a7R V 16-axis hue matrix (Lmat index 1,
             base illuminant set; prism-research E2000003). Q10, rows sum 1024. The
@@ -76,13 +77,37 @@ def pack_lut(refadr, perm):
         hw[perm[n]] = ((y & 0x7F) << 16) | ((cb & 0x7F) << 8) | (cr & 0x7F)
     return hw
 
-def build_bank(mat, hw, g10):
-    ec = struct.pack("<96H", *g10) + struct.pack("<9H", *METADATA) + struct.pack("<H", 10) + struct.pack("<3H", 0, 0, 0)
-    assert len(ec) == 218
+# ILCE-7RM4A EC records are u32 (E0894: ec_is_u16 = false), 109 words = 436 B:
+#   y[96] on the 16-bit scale (stock whites 51392..65504), exps[9], bit_depth = 10,
+#   tail[3] = (record id, variant, mode).
+# The curve is resampled onto the record-31 (S-Log3) knot grid (E2000001), so the record carries
+# record 31's structural grid metadata. Checked against av-cam when it is given (check_rec31).
+# The 10-bit u16 record of other bodies (2 x 218 B) was wrong here: read as u32 it overflows
+# (first word 0 | 11 << 16) and the tone curve wraps; first hardware movie run, 2026-12-19.
+REC31_PA, AVCAM_PA_BASE = 0x03EB41FC, 0x035C6000
+REC31_EXPS = (3, 3, 4, 4, 3, 3, 3, 4, 3)
+REC31_TAIL = (31, 0, 1)
+
+def check_rec31(avcam):
+    with open(avcam, "rb") as f:
+        f.seek(REC31_PA - AVCAM_PA_BASE); w = struct.unpack("<109I", f.read(436))
+    assert w[96:105] == REC31_EXPS and w[105] == 10 and w[106:109] == REC31_TAIL, w[96:109]
+
+def build_ec_u32(g16):
+    assert all(0 <= v <= 65535 for v in g16) and all(g16[i] <= g16[i + 1] for i in range(95))
+    ec = struct.pack("<96I", *g16) + struct.pack("<9I", *REC31_EXPS) + struct.pack("<I", 10)
+    ec += struct.pack("<3I", *REC31_TAIL)
+    assert len(ec) == 436  # occupies the bank's ec_sub0 + ec_sub1 (2 x 218 B), 4-aligned
+    return ec
+
+def build_bank(mat, hw, g16):
+    ec = build_ec_u32(g16)
     b = struct.pack("<III", 0, CH_MATRIX | CH_GAMMA96 | CH_LUT3D, 0)
     b += struct.pack("<9h", *mat) + struct.pack("<9h", *mat)
     b += struct.pack("<8h", *([0] * 8)) + struct.pack("<8h", *([0] * 8))
-    b += struct.pack("<4B", 0, 0, 0, 0) + struct.pack("<405I", *hw) + ec + ec
+    b += struct.pack("<4B", 0, 0, 0, 0) + struct.pack("<405I", *hw)
+    assert len(b) % 4 == 0
+    b += ec
     assert len(b) == 2140, len(b)
     return b
 
@@ -109,14 +134,15 @@ def main():
     lfit = json.load(open(HERE / "scinetone_lut_fit.json"))
     grid = json.load(open(HERE / "scinetone_gamma_grid.json"))["x"]
     perm = load_perm(avcam)
+    check_rec31(avcam)
     g16, g10 = build_gamma(gfit, grid)
     refadr, clipped = build_refadr(lfit)
     hw = pack_lut(refadr, perm)
-    bank = build_bank(MATRIX_LMAT_APPROX, hw, g10)
+    bank = build_bank(MATRIX_LMAT_APPROX, hw, g16)
     pathlib.Path(outpath).write_text(emit_header(bank))
     print(f"wrote {outpath}  (2140 B bank)")
     print(f"  matrix Lmat-approx rows sum {[sum(MATRIX_LMAT_APPROX[i:i+3]) for i in (0,3,6)]}; "
-          f"gamma10 white={g10[-1]} active={sum(1 for i in range(1,96) if g10[i]!=g10[i-1])+1}; "
+          f"gamma u32 white={g16[-1]} active={sum(1 for i in range(1,96) if g16[i]!=g16[i-1])+1}; "
           f"LUT nonzero_hw={sum(1 for w in hw if w)} clamped={clipped}/1215")
 
 if __name__ == "__main__":

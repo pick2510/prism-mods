@@ -70,6 +70,9 @@ typedef struct bionz_cc_bank {
     uint8_t  lut_mode_flag;
     uint8_t  reserved0;
     uint32_t lut3d_hw[405];
+    /* EC gamma record the hook points EC_DIR at (&ec_sub0). u16 bodies: one 218 B record each.
+     * ILCE-7RM4A (u32 EC, E0894): ec_sub0+ec_sub1 together hold one 436 B u32 record
+     * (y[96] 16-bit scale, exps[9], bit_depth, tail[3]); see make_scinetone_data.py. */
     bionz_cc_ec_rec_u16_t ec_sub0;
     bionz_cc_ec_rec_u16_t ec_sub1;
 } bionz_cc_bank_t;
