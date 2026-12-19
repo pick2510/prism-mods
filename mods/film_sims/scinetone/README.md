@@ -53,12 +53,18 @@ passes through unchanged (`pp_gate_va = 0x644E1E10`, `A7RM4A_113_PP_MODE_VA`).
 ./build_scinetone_mod.sh OUTPUT_DIR
 ```
 
-Run from a sibling-checkout workspace (prism-research supplies `mod_v2.ld` and
-`pack_mod_v2`). Per repository policy the compiled `.mod` is **not** committed; it is a
+prism-research supplies `mod_v2.ld` and `pack_mod_v2`: set `PRISM_RESEARCH_ROOT`, or keep it as the
+sibling checkout `../prism-research`. Per repository policy the compiled `.mod` is **not** committed; it is a
 release/CI asset.
 
 ## Status
 
-Validated by build + Unicorn emulation only — **not yet tested on a physical camera**.
+**First hardware run (2026-12-19, ILCE-7RM4A 1.13, USB-chunk route):** install OK (Mods tab, S-Cinetone
+listed), but switching it ON rebooted the camera. Cause: the lifecycle code dereferenced the RTOS-side
+window `0x60000000 + PA` from inside `im.elf`, where it is not mapped. Fixed: every lifecycle access now
+goes through `/dev/mem` single pages with a `dsb` (the route `film_sim_live.c` and the 7M3 Arrivederci
+kit use on hardware), with a kit-window free check, readback and vtable rollback, and a step log in
+`/tmp_bt/mods/scinetone.log`. The Unicorn test now leaves `0x6xxxxxxx` unmapped, so the old build fails
+it. The fixed build is validated by emulation only — **its activation is not yet tested on a camera**.
 Install at your own risk and keep a charged battery handy to pull for revert. a7R IVA
 firmware 1.13 only; do not use on other bodies.
