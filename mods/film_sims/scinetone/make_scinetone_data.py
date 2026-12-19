@@ -102,7 +102,11 @@ def build_ec_u32(g16):
 
 def build_bank(mat, hw, g16):
     ec = build_ec_u32(g16)
-    b = struct.pack("<III", 0, CH_MATRIX | CH_GAMMA96 | CH_LUT3D, 0)
+    # Default stages: matrix + gamma. On the ILCE-7RM4A, Picture Profiles run with the CC 3D LUT off
+    # (stock cc_out LutMode 0xFF, lut_en 0, E0894 QEMU dumps); forcing it on with the liro_cc
+    # fields gave a strong magenta cast on hardware (2026-12-19). The LUT stays in the bank and can
+    # be re-enabled for diagnosis with SCINETONE_CH_MASK=13 (build_scinetone_mod.sh).
+    b = struct.pack("<III", 0, CH_MATRIX | CH_GAMMA96, 0)
     b += struct.pack("<9h", *mat) + struct.pack("<9h", *mat)
     b += struct.pack("<8h", *([0] * 8)) + struct.pack("<8h", *([0] * 8))
     b += struct.pack("<4B", 0, 0, 0, 0) + struct.pack("<405I", *hw)

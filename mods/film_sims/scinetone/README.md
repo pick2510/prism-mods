@@ -65,6 +65,11 @@ window `0x60000000 + PA` from inside `im.elf`, where it is not mapped. Fixed: ev
 goes through `/dev/mem` single pages with a `dsb` (the route `film_sim_live.c` and the 7M3 Arrivederci
 kit use on hardware), with a kit-window free check, readback and vtable rollback, and a step log in
 `/tmp_bt/mods/scinetone.log`. The Unicorn test now leaves `0x6xxxxxxx` unmapped, so the old build fails
-it. The fixed build is validated by emulation only — **its activation is not yet tested on a camera**.
+it. Second run: the clipped highlights and rainbow bands came from a 10-bit u16 EC record; the
+ILCE-7RM4A EC records are u32 on the 16-bit scale (E0894), now emitted natively. Third run: a strong
+magenta cast traced (via the E0894 QEMU `cc_out` dumps) to the hook forcing the CC 3D LUT on, which
+Sony keeps off in Picture Profiles (`LutMode 0xFF`, `lut_en 0`). The default build therefore applies
+**matrix + gamma only**; `SCINETONE_CH_MASK` overrides the stages for diagnosis. A correct LUT route
+on this body would be the RefAdr tables FilmSimulations writes. The previous build was validated by emulation only — **its activation is not yet tested on a camera**.
 Install at your own risk and keep a charged battery handy to pull for revert. a7R IVA
 firmware 1.13 only; do not use on other bodies.

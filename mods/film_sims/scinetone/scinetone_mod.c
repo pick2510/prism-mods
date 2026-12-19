@@ -247,6 +247,10 @@ static int install(long fd) {
                                vt_b[11], vt_b[16], vt_b[17], vt_b[22], vt_b[1] };
     uint32_t pp_gate = A7RM4A_113_PP_MODE_VA;
     uint32_t gen = 1u;
+#ifdef SCINETONE_CH_MASK
+    /* Diagnostic build: apply only these stages (BIONZ_CC_CH_*: 1 matrix, 4 gamma, 8 3D LUT). */
+    uint32_t ch_mask = (uint32_t)(SCINETONE_CH_MASK);
+#endif
     if (WR(fd, SHM_PA + offsetof(bionz_cc_shm_t, desc), &desc, sizeof(desc)) ||
         WR(fd, SHM_PA + offsetof(bionz_cc_shm_t, orig_cap_fn), orig_cap, sizeof(orig_cap)) ||
         WR(fd, SHM_PA + offsetof(bionz_cc_shm_t, orig_live_fn), orig_live, sizeof(orig_live)) ||
@@ -257,6 +261,13 @@ static int install(long fd) {
         slog("wr-fail", 2u);
         return -1;
     }
+#ifdef SCINETONE_CH_MASK
+    if (WR(fd, SHM_PA + offsetof(bionz_cc_shm_t, banks) + offsetof(bionz_cc_bank_t, ch_mask), &ch_mask, 4u)) {
+        slog("wr-fail", 5u);
+        return -1;
+    }
+    slog("ch-mask", ch_mask);
+#endif
     uint32_t hdr[5] = { BIONZ_CC_SHM_MAGIC, BIONZ_CC_PROTO_VER, BIONZ_CC_MODE_BYPASS, 0u, 0u };
     if (WR(fd, SHM_PA + 4u, hdr + 1, 16u) || WR(fd, SHM_PA, hdr, 4u)) { slog("wr-fail", 3u); return -1; }
     uint32_t rb[5];

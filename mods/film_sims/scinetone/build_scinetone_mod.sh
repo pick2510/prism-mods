@@ -2,6 +2,8 @@
 # Build S-Cinetone (model, byte-free) as an SMOD v2 relocatable mod for Mod Loader v2
 # on the ILCE-7RM4A (a7rm4a_113). Mirrors mods/arri_isp/arrivederci/build_v2_wsl.sh.
 #
+# Diagnostic: SCINETONE_CH_MASK=<n> overrides the applied stages (1 matrix, 4 gamma, 8 3D LUT;
+# default 0x5 = matrix + gamma). Example: SCINETONE_CH_MASK=4 build_scinetone_mod.sh OUT (gamma only).
 # Run from a workspace where the AlphaPrism-dev sibling repos are checked out
 # (prism-research supplies tools/native_camera/mlv2/mod_v2.ld and tools.research.pack_mod_v2,
 # per repos.lock). Usage: build_scinetone_mod.sh OUTPUT_DIR
@@ -24,7 +26,8 @@ mkdir -p "$OUT"
 
 "$CC" -mthumb -mcpu=cortex-a5 -mfloat-abi=softfp -mgeneral-regs-only -Os -ffreestanding -fno-builtin -fno-tree-loop-distribute-patterns \
   -nostdlib -nostartfiles -fno-stack-protector -fomit-frame-pointer -Wall -Wextra -Werror \
-  -fpie -fvisibility=hidden -I"$SRC" -c "$SRC/scinetone_mod.c" -o "$OUT/scinetone_mod.o"
+  -fpie -fvisibility=hidden ${SCINETONE_CH_MASK:+-DSCINETONE_CH_MASK=$SCINETONE_CH_MASK} \
+  -I"$SRC" -c "$SRC/scinetone_mod.c" -o "$OUT/scinetone_mod.o"
 
 # No NEON/VFP in the lifecycle code (same guard as build_blob.sh): -mgeneral-regs-only above.
 if "${PFX}-objdump" -d --no-addresses --no-show-raw-insn "$OUT/scinetone_mod.o" |
